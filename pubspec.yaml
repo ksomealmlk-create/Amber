@@ -10,6 +10,7 @@ dependencies:
   flutter:
     sdk: flutter
   shared_preferences: ^2.2.0
+  audioplayers: ^6.1.0
 
 flutter:
   uses-material-design: true
@@ -46,6 +47,7 @@ flutter:
     - assets/world_props/world11_floating_islands/
     - assets/world_props/world11_floating_islands/enemies/
     - assets/world_props/world11_floating_islands/backgrounds_extra/
+    - assets/music/
     - assets/player/
     - assets/sprites/
     - assets/backgrounds/

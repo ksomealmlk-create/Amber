@@ -5,6 +5,7 @@ import 'package:flutter/scheduler.dart';
 import 'art.dart';
 import 'engine.dart';
 import 'level.dart';
+import 'music.dart';
 import 'painter.dart';
 import 'save.dart';
 
@@ -49,7 +50,7 @@ class AppShell extends StatefulWidget {
   State<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<AppShell> {
+class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   Map<String, ui.Image>? sprites;
   SaveData? save;
   final GameEngine eng = GameEngine();
@@ -65,8 +66,11 @@ class _AppShellState extends State<AppShell> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     eng.addListener(_onEngine);
     Future(() async {
+      await Music.I.init();
+      Music.I.playMenu();
       final sp = await Sprites.load();
       await Backdrops.preload();
       final sv = await SaveData.load();
@@ -79,7 +83,17 @@ class _AppShellState extends State<AppShell> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      Music.I.appResumed();
+    } else if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+      Music.I.appPaused();
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     eng.removeListener(_onEngine);
     super.dispose();
   }
@@ -113,6 +127,7 @@ class _AppShellState extends State<AppShell> {
     final old = art;
     eng.loadLevel(c, hearts: save!.maxHearts, dashCooldown: save!.dashCooldown, hammer: save!.hammerDamage);
     save!.last = c.id;
+    Music.I.playWorld(c.world);
     if (!mounted) return;
     setState(() {
       art = newArt;
@@ -131,6 +146,7 @@ class _AppShellState extends State<AppShell> {
     setState(() {
       if (screen == _Screen.play) {
         eng.left = eng.right = eng.jump = eng.dash = eng.atk = false;
+        Music.I.playMenu();
         screen = _Screen.levels;
       } else if (screen == _Screen.levels) {
         screen = _Screen.worlds;
@@ -250,6 +266,11 @@ class _AppShellState extends State<AppShell> {
               }, secondary: true, hp: 60),
             const SizedBox(height: 14),
             _btn('المتجر', () => _shop(), secondary: true, hp: 60),
+            const SizedBox(height: 14),
+            _btn(Music.I.muted ? '🔇 الموسيقى: مغلقة' : '🎵 الموسيقى: تعمل', () {
+              Music.I.setMuted(!Music.I.muted);
+              setState(() {});
+            }, secondary: true, hp: 40, fs: 15),
             const SizedBox(height: 22),
             _coinChip(),
             const SizedBox(height: 18),
